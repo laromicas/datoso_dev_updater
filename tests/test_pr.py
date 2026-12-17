@@ -167,6 +167,13 @@ def test_unreleased_floors_ignores_outside_and_unparsable(ws):
     assert unreleased_floors(ws, pkg, FakePyPI({'datoso': '1.1.0'})) == ''
 
 
+def test_unreleased_floors_finds_a_pre_release_floor(ws):
+    pkg = ws.packages['datoso_plugin_internetarchive']
+    pypi = FakePyPI({'datoso': '1.1.0'})  # the floor's exact version is published
+    pypi.latest_version = lambda _dist: '1.0.0'  # but PyPI's latest leaves pre-releases out
+    assert unreleased_floors(ws, pkg, pypi) == ''
+
+
 def test_open_pr_with_unpushed_commits_is_updated(ws, released):
     path = ws.packages['datoso_seed_redump'].path
     git = setup(ws, datoso_seed_redump=feature(has_upstream=True, ahead=1))
