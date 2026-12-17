@@ -81,6 +81,8 @@ def unreleased_floors(ws: Workspace, pkg: Package, pypi: PyPIPort) -> str:
             released = latest is not None and Version(latest) >= floor
         except InvalidVersion:
             released = False
+        if not released:  # the latest listed version skips pre-releases, so ask for the floor itself
+            released = pypi.has_version(canonicalize_name(req.name), str(floor))
         if not released:
             missing.append(f'{req.name}>={floor}')
     return f'needs {", ".join(missing)} (not on PyPI yet)' if missing else ''
