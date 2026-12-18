@@ -29,7 +29,7 @@ def test_render_seed_imports_package_and_runs_doctor(sample_workspace: Path):
     assert 'import datoso_seed_redump as package' in text
     assert 'run: datoso doctor redump' in text
     assert text.startswith('# Managed by datoso-dev')
-    assert '@' not in text.replace('actions/checkout@v4', '').replace('actions/setup-python@v5', '')
+    assert '@' not in text.replace('actions/checkout@v7', '').replace('actions/setup-python@v7', '')
 
 
 def test_render_plugin_has_no_doctor_step(sample_workspace: Path):
