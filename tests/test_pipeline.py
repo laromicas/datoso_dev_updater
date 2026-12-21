@@ -390,3 +390,11 @@ def test_step_mode_publishes_a_version_already_on_master(kept):
     [result] = run_releases(plan, probes, kept.ws, kept.states, kept.git, kept.gh, kept.pypi)
     assert result.outcome is Outcome.PUBLISHED
     assert kept.gh.releases_created[0]['target'] == 'sha-of-origin/master'
+
+
+def test_core_extras_with_a_cap(ws, git):
+    core = ws.packages['datoso']
+    result = update_core_extras(ws, git, {REDUMP: V('1.0.1')}, cap=V('2'), lower=True)
+    assert result.outcome is Outcome.UPDATED
+    assert '"datoso-seed-redump>=1.0.1,<2"' in (core.path / 'pyproject.toml').read_text()
+    assert git.commits[0][2] == 'Update extras floors: datoso-seed-redump>=1.0.1,<2'

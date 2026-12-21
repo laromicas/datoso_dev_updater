@@ -12,7 +12,7 @@ from rich.text import Text
 from datoso_dev.ci import CiOutcome, CiResult, CiStatus
 from datoso_dev.planner import Plan
 from datoso_dev.pointers import Pointer
-from datoso_dev.policy import FloorChange
+from datoso_dev.policy import FloorChange, floor_text
 from datoso_dev.ports import Checks, PrInfo
 from datoso_dev.pr import PrAction, PrItem
 from datoso_dev.prs import OpenPr
@@ -153,13 +153,6 @@ def print_pr_urls(console: Console, results: list[CiResult]) -> None:
     for result in results:
         if result.pr_url:
             console.print(f'{result.package.name}: {result.pr_url}', soft_wrap=True, highlight=False)
-
-
-def floor_text(change: FloorChange) -> str:
-    """``datoso>=1.1.0 → datoso>=1.1.1`` (with ``[extra]`` for core extras)."""
-    before = f'{change.dist}>={change.current}' if change.current else change.dist
-    extra = f'[{change.extra}] ' if change.extra else ''
-    return f'{extra}{before} → {change.dist}>={change.target}'
 
 
 def _action_text(probe: Probe) -> Text:

@@ -180,15 +180,26 @@ def release_batch(  # noqa: PLR0913, PLR0917
 
 
 def _floors_text(changes: list[FloorChange]) -> str:
-    floors = dict.fromkeys(f'{change.dist}>={change.target}' for change in changes)  # one per dist, not per extra
+    floors = dict.fromkeys(  # one per dist, not per extra
+        f'{change.dist}>={change.target}' + (f',<{change.cap}' if change.cap else '') for change in changes
+    )
     return ', '.join(floors)
 
 
-def update_core_extras(
-    ws: Workspace, git: GitPort, published: Mapping[str, Version], *, default_branch: str = DEFAULT_BRANCH
+def update_core_extras(  # noqa: PLR0913
+    ws: Workspace,
+    git: GitPort,
+    published: Mapping[str, Version],
+    *,
+    default_branch: str = DEFAULT_BRANCH,
+    cap: Version | None = None,
+    lower: bool = False,
 ) -> ReleaseResult | None:
-    """Raise core's extras floors to the published seeds: commit and push to core's master. ``None``: nothing to do."""
-    if CORE not in ws.packages or not extras_floor_changes(ws, published):
+    """Raise core's extras floors to the published seeds: commit and push to core's master. ``None``: nothing to do.
+
+    ``cap`` and ``lower`` come from the plan (a maintenance line or a capped release).
+    """
+    if CORE not in ws.packages or not extras_floor_changes(ws, published, cap=cap, lower=lower):
         return None
     core = ws.packages[CORE].path
     name = f'{CORE} (extras floors)'
@@ -196,16 +207,16 @@ def update_core_extras(
         git.fetch(core)
         unsafe = git.changed_files(core) or git.current_branch(core) != default_branch
         if unsafe:
-            todo = _floors_text(extras_floor_changes(ws, published))
+            todo = _floors_text(extras_floor_changes(ws, published, cap=cap, lower=lower))
             return ReleaseResult(name, Outcome.SKIPPED, f'core is not clean on {default_branch}; raise by hand: {todo}')
         git.pull_rebase(core)
-        changes = extras_floor_changes(discover(ws.root), published)  # re-read: master may have moved
+        changes = extras_floor_changes(discover(ws.root), published, cap=cap, lower=lower)  # master may have moved
         if not changes:
             return None
         path = core / PYPROJECT
         text = path.read_text(encoding='utf-8')
         for change in changes:
-            text, _ = set_floor(text, change.dist, change.target, extra=change.extra)
+            text, _ = set_floor(text, change.dist, change.target, extra=change.extra, cap=change.cap)
         path.write_text(text, encoding='utf-8')
         message = f'Update extras floors: {_floors_text(changes)}'
         git.commit_paths(core, [PYPROJECT], message)

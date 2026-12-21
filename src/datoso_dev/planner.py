@@ -12,7 +12,7 @@ from packaging.utils import canonicalize_name
 from packaging.version import Version
 
 from datoso_dev.policy import FloorChange, current_floor, extras_floor_changes, policy_changes
-from datoso_dev.state import DEFAULT_BRANCH, PackageState, released_version
+from datoso_dev.state import DEFAULT_BRANCH, PackageState, released_in_line, released_version
 from datoso_dev.workspace import CORE, Workspace, release_steps
 
 __all__ = ['PackagePlan', 'Plan', 'PlanError', 'plan_release', 'released_version']
@@ -56,6 +56,13 @@ class Plan:
 
     steps: list[list[PackagePlan]]
     extras: list[FloorChange] = field(default_factory=list)
+    line: int | None = None  # a maintenance line (``--line 1``: 1.x) instead of the latest versions
+    cap: Version | None = None  # upper bound written on the core/IA floors and core's extras
+
+    @property
+    def lower(self) -> bool:
+        """Floors may go down (a maintenance line sets them to exactly its versions)."""
+        return self.line is not None
 
     @property
     def items(self) -> list[PackagePlan]:
@@ -119,15 +126,7 @@ def _unreleased_extras(ws: Workspace, released: Mapping[str, Version | None]) ->
     return list(problems.values())
 
 
-def plan_release(
-    ws: Workspace,
-    states: Mapping[str, PackageState],
-    selection: Mapping[str, Version],
-    *,
-    include_skipped: bool = False,
-    default_branch: str = DEFAULT_BRANCH,
-) -> Plan:
-    """Plan releasing ``selection`` (package name → target version)."""
+def _check_selection(ws: Workspace, selection: Mapping[str, Version]) -> None:
     if not selection:
         msg = 'nothing selected to release'
         raise PlanError(msg)
@@ -140,8 +139,42 @@ def plan_release(
         msg = f'{", ".join(templates)} is a template (release = false), not released'
         raise PlanError(msg)
 
-    released = {name: released_version(state) for name, state in states.items()}
-    floors = policy_changes(ws, selection, released)
+
+def _version_blockers(target: Version, released: Version | None, line: int | None) -> list[str]:
+    blockers = []
+    if line is not None and target.major != line:
+        blockers.append(f'{target} is not on the {line}.x line')
+    if released is not None and target <= released:
+        blockers.append(f'{target} is not newer than the released {released}')
+    return blockers
+
+
+def plan_release(  # noqa: PLR0913
+    ws: Workspace,
+    states: Mapping[str, PackageState],
+    selection: Mapping[str, Version],
+    *,
+    include_skipped: bool = False,
+    default_branch: str = DEFAULT_BRANCH,
+    line: int | None = None,
+    cap: Version | None = None,
+) -> Plan:
+    """Plan releasing ``selection`` (package name → target version).
+
+    ``line`` releases a maintenance line (1 for 1.x): each target must be on that major and newer than the line's
+    latest release (not the overall latest), floors are set to exactly the line's versions, and ``cap`` (default the
+    next major) bounds them, also in core's extras. ``cap`` alone bounds the floors of a normal release.
+    """
+    _check_selection(ws, selection)
+
+    if line is not None and cap is None:
+        cap = Version(str(line + 1))
+    lower = line is not None
+    released = {name: released_in_line(state, line) for name, state in states.items()}
+    floors = policy_changes(ws, selection, released, cap=cap, lower=lower)
+    if lower and CORE in selection:
+        published = {name: version for name, version in released.items() if version is not None and name != CORE}
+        floors[CORE] = [*floors[CORE], *extras_floor_changes(ws, published, cap=cap, lower=True)]
     blocked: set[str] = set()
     steps: list[list[PackagePlan]] = []
     for number, names in enumerate(release_steps(ws, selection), start=1):
@@ -152,13 +185,12 @@ def plan_release(
             blockers = _repo_blockers(state, default_branch)
             if pkg.skip and not include_skipped:
                 blockers.append('skip = true (use --include-skipped)')
-            if released[name] is not None and target <= released[name]:
-                blockers.append(f'{target} is not newer than the released {released[name]}')
-            if name == CORE:
+            blockers += _version_blockers(target, released[name], line)
+            if name == CORE and not lower:  # a line rewrites core's extras to its own releases
                 blockers += _unreleased_extras(ws, released)
             blockers += [f'depends on {dep}, which is blocked' for dep in sorted(ws.deps_of(name) & blocked)]
             if blockers:
                 blocked.add(name)
             step.append(PackagePlan(name, pkg.version, released[name], target, number, floors[name], blockers))
         steps.append(step)
-    return Plan(steps, extras_floor_changes(ws, selection))
+    return Plan(steps, extras_floor_changes(ws, selection, cap=cap, lower=lower), line=line, cap=cap)

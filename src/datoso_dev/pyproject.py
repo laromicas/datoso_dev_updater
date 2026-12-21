@@ -22,18 +22,23 @@ class FloorEdit:
     new: str
 
 
-def _with_floor(req: Requirement, floor: Version) -> str:
-    others = [str(spec) for spec in req.specifier if spec.operator != '>=']
+def _with_floor(req: Requirement, floor: Version, cap: Version | None = None) -> str:
+    replaced = {'>='} | ({'<', '<='} if cap is not None else set())
+    others = [str(spec) for spec in req.specifier if spec.operator not in replaced]
+    bounds = [f'>={floor}', *([f'<{cap}'] if cap is not None else []), *others]
     extras = f'[{",".join(sorted(req.extras))}]' if req.extras else ''
     marker = f'; {req.marker}' if req.marker else ''
-    return f'{req.name}{extras}{",".join([f">={floor}", *others])}{marker}'
+    return f'{req.name}{extras}{",".join(bounds)}{marker}'
 
 
-def set_floor(text: str, dist: str, floor: Version, *, extra: str | None = None) -> tuple[str, FloorEdit | None]:
+def set_floor(
+    text: str, dist: str, floor: Version, *, extra: str | None = None, cap: Version | None = None
+) -> tuple[str, FloorEdit | None]:
     """Set the ``>=`` floor of ``dist`` in ``[project].dependencies`` (or in one optional ``extra``).
 
-    Other specifiers, extras, markers, comments and layout are kept. Returns the text unchanged and ``None`` when
-    ``dist`` isn't listed there or already has exactly this floor.
+    ``cap`` also sets the upper bound ``<cap``, replacing any ``<``/``<=`` bound. Other specifiers, extras, markers,
+    comments and layout are kept. Returns the text unchanged and ``None`` when ``dist`` isn't listed there or already
+    reads exactly so.
     """
     doc = tomlkit.parse(text)
     project = doc.get('project', {})
@@ -45,7 +50,7 @@ def set_floor(text: str, dist: str, floor: Version, *, extra: str | None = None)
         req = Requirement(str(item))
         if canonicalize_name(req.name) != wanted:
             continue
-        new = _with_floor(req, floor)
+        new = _with_floor(req, floor, cap)
         if new == str(item):
             return text, None
         array[index] = new
