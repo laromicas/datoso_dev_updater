@@ -33,11 +33,14 @@ def states(ws):
     return {
         name: PackageState(
             replace(pkg, version=V('2.0.0b1')),
-            branch='master', ahead=0, behind=0,
-            last_tag='v2.0.0b1', last_tag_version=V('2.0.0b1'),
+            branch='master',
+            ahead=0,
+            behind=0,
+            last_tag='v2.0.0b1',
+            last_tag_version=V('2.0.0b1'),
             tag_versions=(V('1.0.0'), pkg.version, V('2.0.0b1')),
             pypi_version=V('2.0.0b1') if pkg.pypi else None,
-        )  # fmt: skip
+        )
         for name, pkg in ws.packages.items()
     }
 

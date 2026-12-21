@@ -155,8 +155,6 @@ def print_pr_urls(console: Console, results: list[CiResult]) -> None:
             console.print(f'{result.package.name}: {result.pr_url}', soft_wrap=True, highlight=False)
 
 
-
-
 def _action_text(probe: Probe) -> Text:
     style = {Action.OPEN_PR: 'green', Action.PUBLISH: 'bold cyan', Action.WAIT_MERGE: 'yellow'}
     if probe.action is Action.ERROR:

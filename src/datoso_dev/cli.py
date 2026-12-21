@@ -613,7 +613,8 @@ def release(  # noqa: PLR0913, PLR0917
     line: Annotated[
         int | None,
         typer.Option(
-            '--line', help='Release a maintenance line, e.g. 1 for 1.x: versions follow its last release, floors are '
+            '--line',
+            help='Release a maintenance line, e.g. 1 for 1.x: versions follow its last release, floors are '
             'set to its versions and capped below the next major.',
         ),
     ] = None,
