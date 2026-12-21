@@ -21,6 +21,7 @@ from typing import Any
 from packaging.version import InvalidVersion, Version
 
 from datoso_dev.planner import PackagePlan, Plan
+from datoso_dev.policy import floor_text
 from datoso_dev.ports import Checks, GhError, GhPort, GitError, GitPort, PyPIPort
 from datoso_dev.pyproject import set_floor, set_init_version, set_project_version
 from datoso_dev.state import DEFAULT_BRANCH, PackageState
@@ -113,7 +114,7 @@ def _edits(item: PackagePlan, pkg: Package) -> dict[str, tuple[str, str]]:
         edited[version_rel] = setter(read(version_rel), item.target)
     for change in item.floor_changes:
         current = edited.get(PYPROJECT, read(PYPROJECT))
-        edited[PYPROJECT], _ = set_floor(current, change.dist, change.target)
+        edited[PYPROJECT], _ = set_floor(current, change.dist, change.target, extra=change.extra, cap=change.cap)
     return {rel: (texts[rel], new) for rel, new in edited.items() if new != texts[rel]}
 
 
@@ -123,7 +124,7 @@ def pr_body(item: PackagePlan, subjects: list[str]) -> str:
     lines = [f'Release of `{item.name}` **{item.tag}** ({item.released or "unreleased"} → {item.target}).', '']
     if item.floor_changes:
         lines += ['Dependency floors (policy: follow the latest core and IA plugin):']
-        lines += [f'- `{c.dist}>={c.current}` → `{c.dist}>={c.target}`' for c in item.floor_changes]
+        lines += [f'- {floor_text(c, code=True)}' for c in item.floor_changes]
         lines.append('')
     lines.append(f'Changes since {since}:')
     lines += [f'- {subject}' for subject in subjects] or ['- (no commits)']

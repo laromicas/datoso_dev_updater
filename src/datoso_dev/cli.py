@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Annotated, NoReturn
 
 import typer
-from packaging.version import Version
+from packaging.version import InvalidVersion, Version
 from rich.console import Console
 
 from datoso_dev import __version__
@@ -610,6 +610,17 @@ def release(  # noqa: PLR0913, PLR0917
     merge: Annotated[
         bool, typer.Option('--merge', help='With --yes: full release (wait for CI, merge, publish, every step).')
     ] = False,
+    line: Annotated[
+        int | None,
+        typer.Option(
+            '--line', help='Release a maintenance line, e.g. 1 for 1.x: versions follow its last release, floors are '
+            'set to its versions and capped below the next major.',
+        ),
+    ] = None,
+    cap: Annotated[
+        str | None,
+        typer.Option('--cap', help='Upper bound for the core/IA floors and core extras, e.g. 2.0.0b3 (<2.0.0b3).'),
+    ] = None,
 ) -> None:
     """Release packages: pick packages and versions, review the plan, then release them.
 
@@ -626,14 +637,18 @@ def release(  # noqa: PLR0913, PLR0917
     if not interactive and not (only_names and bump_part and (yes or dry_run)):
         _fail('not a terminal: pass --only, --bump and --yes (or --dry-run).')
 
+    try:
+        cap_version = Version(cap) if cap else None
+    except InvalidVersion:
+        _fail(f'--cap {cap} is not a valid version')
     states = _collect(ws)
     print_status(console, list(states.values()))
     prompter = make_prompter() if interactive else None
     previous: dict[str, Version] | None = None
     while True:  # Esc on "What should this run do?" goes back to the versions
-        selection = _select(ws, states, prompter, only_names, bump_part, pre, include_skipped, previous)
+        selection = _select(ws, states, prompter, only_names, bump_part, pre, include_skipped, previous, line)
         try:
-            plan = plan_release(ws, states, selection, include_skipped=include_skipped)
+            plan = plan_release(ws, states, selection, include_skipped=include_skipped, line=line, cap=cap_version)
         except PlanError as exc:
             _fail(str(exc))
         probes = probe_releases(plan, ws, make_git(), make_gh())
@@ -661,14 +676,15 @@ def _select(  # noqa: PLR0913, PLR0917
     pre: str | None,
     include_skipped: bool,
     previous: dict[str, Version] | None,
+    line: int | None = None,
 ) -> dict[str, Version]:
     """Package → target version, from the wizard (Esc on the packages exits) or from --only/--bump."""
     try:
         if prompter is None:
-            return {name: target_version(states[name], part, pre) for name in only or []}  # type: ignore[arg-type]
+            return {name: target_version(states[name], part, pre, line=line) for name in only or []}  # type: ignore[arg-type]
         selection = choose_release(
             ws, states, prompter, console, only=only, part=part, pre=pre, include_skipped=include_skipped,
-            previous=previous,
+            previous=previous, line=line,
         )  # fmt: skip
     except VersionError as exc:
         _fail(str(exc))
@@ -729,7 +745,7 @@ def _full_release(
     waits = replace(make_waits(), wait_pypi=wait)
     batch = release_batch(plan, ws, states, git, gh, pypi, probes=probes, waits=waits, on_progress=_progress)
     results = list(batch.results)
-    extras = update_core_extras(ws, git, batch.published)
+    extras = update_core_extras(ws, git, batch.published, cap=plan.cap, lower=plan.lower)
     raised = extras is not None and extras.outcome is ReleaseOutcome.UPDATED
     pointers = commit_pointers(ws, git, batch.published, extras=raised)
     results += [step for step in (extras, pointers) if step]

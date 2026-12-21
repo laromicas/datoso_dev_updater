@@ -88,27 +88,44 @@ class Choice:
         return f'{self.part} ({self.version})'
 
 
-def bump_choices(current: Version, *, released: Version | None, pre: str | None = None) -> list[Choice]:
-    """Options for a package whose ``__version__`` is ``current`` and whose last release is ``released``."""
+def bump_choices(
+    current: Version, *, released: Version | None, pre: str | None = None, line: int | None = None
+) -> list[Choice]:
+    """Options for a package whose ``__version__`` is ``current`` and whose last release is ``released``.
+
+    On a maintenance ``line`` (``released`` is that line's latest), the options stay on the line and may be below
+    ``current`` (master is already on a later major).
+    """
     choices: list[Choice] = []
-    if released is None or current > released:
+    on_line = line is None or current.major == line
+    if on_line and (released is None or current > released):
         choices.append(Choice(Part.KEEP, current))
     start = released or current
     for part in (Part.PATCH, Part.MINOR, Part.MAJOR):
         version = bump(start, part, pre=pre)
-        if version >= current and all(choice.version != version for choice in choices):  # never a downgrade
+        if line is not None and version.major != line:
+            continue
+        if line is None and version < current:  # never a downgrade
+            continue
+        if all(choice.version != version for choice in choices):
             choices.append(Choice(part, version))
     return choices
 
 
-def check_custom(text: str, current: Version, released: Version | None) -> str | None:
-    """Why ``text`` can't be a release version (``None`` when it can): valid, above the release, not a downgrade."""
+def check_custom(text: str, current: Version, released: Version | None, *, line: int | None = None) -> str | None:
+    """Why ``text`` can't be a release version (``None`` when it can): valid, above the release, not a downgrade.
+
+    On a maintenance ``line`` it must be on that major and newer than the line's last release (``released``); it may
+    be below ``__version__``.
+    """
     try:
         version = Version(text.strip())
     except InvalidVersion:
         return f'{text.strip() or "(empty)"} is not a valid version'
+    if line is not None and version.major != line:
+        return f'must be on the {line}.x line'
     if released is not None and version <= released:
         return f'must be newer than the last release {released}'
-    if version < current:
+    if line is None and version < current:
         return f'must not be lower than __version__ {current}'
     return None

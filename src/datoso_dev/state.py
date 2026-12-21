@@ -38,6 +38,7 @@ class PackageState:
     behind: int | None = None
     last_tag: str | None = None
     last_tag_version: Version | None = None
+    tag_versions: tuple[Version, ...] = ()  # every version tag, for the latest release of a line (``--line``)
     commits_since_tag: int = 0
     pypi_version: Version | None = None
     pypi_error: str | None = None
@@ -77,6 +78,27 @@ def released_version(state: PackageState) -> Version | None:
     if state.package.pypi:
         candidates.append(state.pypi_version)
     return max((v for v in candidates if v is not None), default=None)
+
+
+def released_in_line(state: PackageState, line: int | None) -> Version | None:
+    """Latest release on major ``line`` (e.g. 1 for 1.x): tags and PyPI of that major; ``None`` line: any release."""
+    if line is None:
+        return released_version(state)
+    candidates = [*state.tag_versions]
+    if state.package.pypi and state.pypi_version is not None:
+        candidates.append(state.pypi_version)
+    return max((v for v in candidates if v.major == line), default=None)
+
+
+def tag_versions(tags: Iterable[str]) -> tuple[Version, ...]:
+    """Return the versions of the version tags (``vX.Y.Z`` or ``X.Y.Z``), ignoring other tags."""
+    versions = []
+    for tag in tags:
+        try:
+            versions.append(Version(tag.removeprefix('v')))
+        except InvalidVersion:
+            continue
+    return tuple(sorted(versions))
 
 
 def latest_release_tag(tags: Iterable[str]) -> tuple[str, Version] | None:
@@ -178,7 +200,8 @@ def collect_state(  # noqa: PLR0913
         branch = git.current_branch(repo)
         changed = tuple(git.changed_files(repo))
         ahead_behind = git.ahead_behind(repo)
-        tag = latest_release_tag(git.tags(repo))
+        tags = git.tags(repo)
+        tag = latest_release_tag(tags)
         commits = git.count_commits(repo, tag[0] if tag else None)
     except (GitError, OSError) as exc:
         return PackageState(package=package, error=str(exc))
@@ -200,6 +223,7 @@ def collect_state(  # noqa: PLR0913
         behind=ahead_behind[1] if ahead_behind else None,
         last_tag=tag[0] if tag else None,
         last_tag_version=tag[1] if tag else None,
+        tag_versions=tag_versions(tags),
         commits_since_tag=commits,
         pypi_version=pypi_version,
         pypi_error=pypi_error,

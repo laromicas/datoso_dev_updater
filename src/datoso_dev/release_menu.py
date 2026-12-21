@@ -8,31 +8,33 @@ from packaging.version import Version
 from rich.console import Console
 
 from datoso_dev.prompts import Option, Prompter
-from datoso_dev.state import PackageState, released_version
+from datoso_dev.state import PackageState, released_in_line
 from datoso_dev.versioning import Part, bump, bump_choices, check_custom
 from datoso_dev.workspace import Workspace
 
 CUSTOM = 'custom'
 
 
-def custom_version(prompter: Prompter, name: str, state: PackageState, suggested: Version | None) -> Version | None:
+def custom_version(
+    prompter: Prompter, name: str, state: PackageState, suggested: Version | None, *, line: int | None = None
+) -> Version | None:
     """Ask for a version typed by hand (``None``: back to the choices)."""
-    current, released = state.package.version, released_version(state)
+    current, released = state.package.version, released_in_line(state, line)
     answer = prompter.text(
         f'{name}: version to release', default=str(suggested or ''),
-        validate=lambda text: check_custom(text, current, released),
+        validate=lambda text: check_custom(text, current, released, line=line),
     )  # fmt: skip
-    if answer is None or check_custom(answer, current, released):
+    if answer is None or check_custom(answer, current, released, line=line):
         return None
     return Version(answer.strip())
 
 
-def target_version(state: PackageState, part: Part, pre: str | None = None) -> Version:
-    """Version a package gets for ``part``: bumps start from its latest release (or ``__version__`` if never)."""
+def target_version(state: PackageState, part: Part, pre: str | None = None, *, line: int | None = None) -> Version:
+    """Version a package gets for ``part``: bumps start from its latest release (on ``line``, that line's latest)."""
     current = state.package.version
     if part is Part.KEEP:
         return current
-    return bump(released_version(state) or current, part, pre=pre)
+    return bump(released_in_line(state, line) or current, part, pre=pre)
 
 
 def _options(
@@ -60,6 +62,7 @@ def choose_release(  # noqa: PLR0913
     pre: str | None = None,
     include_skipped: bool = False,
     previous: Mapping[str, Version] | None = None,
+    line: int | None = None,
 ) -> dict[str, Version] | None:
     """Ask which packages to release and as which version. ``None`` when cancelled or nothing was picked.
 
@@ -81,14 +84,14 @@ def choose_release(  # noqa: PLR0913
                 return None
             names, checked = list(picked), set(picked)
             if part is not None:
-                return {name: target_version(states[name], part, pre) for name in names}
+                return {name: target_version(states[name], part, pre, line=line) for name in names}
             position = 1
         elif position > len(names):
             return {name: versions[name] for name in names}
         else:
             name = names[position - 1]
             state = states[name]
-            choices = bump_choices(state.package.version, released=released_version(state), pre=pre)
+            choices = bump_choices(state.package.version, released=released_in_line(state, line), pre=pre, line=line)
             offered = [Option(c.label, c.version) for c in choices]
             earlier = versions.get(name)
             custom = earlier is not None and all(c.version != earlier for c in choices)
@@ -101,7 +104,7 @@ def choose_release(  # noqa: PLR0913
                 position -= 1
                 continue
             if version == CUSTOM:
-                version = custom_version(prompter, name, state, earlier)
+                version = custom_version(prompter, name, state, earlier, line=line)
                 if version is None:
                     continue  # back to this package's choices
             versions[name] = version

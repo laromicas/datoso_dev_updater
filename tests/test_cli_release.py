@@ -326,3 +326,26 @@ def test_notes_without_release(env):
     result = invoke(ws, 'notes', 'redump', '9.9.9')
     assert result.exit_code == 1
     assert 'no GitHub Release v9.9.9' in result.output
+
+
+def test_release_line_dry_run_shows_capped_floors(env):
+    ws, git, _ = env
+    result = invoke(ws, 'release', '--only', 'redump', '--bump', 'minor', '--line', '1', '--dry-run')
+    assert result.exit_code == 0, result.output
+    assert '1.0.1 → 1.1.0' in result.output
+    assert 'datoso>=1.1.0 → datoso>=1.1.1,<2' in result.output
+    assert git.commits == []
+
+
+def test_release_cap_dry_run(env):
+    ws, _, _ = env
+    result = invoke(ws, 'release', '--only', 'redump', '--bump', 'patch', '--cap', '2.0.0b3', '--dry-run')
+    assert result.exit_code == 0, result.output
+    assert 'datoso>=1.1.1,<2.0.0b3' in result.output
+
+
+def test_release_bad_cap(env):
+    ws, _, _ = env
+    result = invoke(ws, 'release', '--only', 'redump', '--bump', 'patch', '--cap', 'nope', '--dry-run')
+    assert result.exit_code != 0
+    assert '--cap nope is not a valid version' in result.output
