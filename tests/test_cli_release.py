@@ -349,3 +349,24 @@ def test_release_bad_cap(env):
     result = invoke(ws, 'release', '--only', 'redump', '--bump', 'patch', '--cap', 'nope', '--dry-run')
     assert result.exit_code != 0
     assert '--cap nope is not a valid version' in result.output
+
+
+def test_release_from_a_branch_needs_that_branch(env):
+    ws, _, _ = env
+    result = invoke(ws, 'release', '--only', 'redump', '--bump', 'patch', '--branch', 'v1.x', '--dry-run')
+    assert result.exit_code == 1
+    assert 'on branch master, not v1.x' in result.output
+
+
+def test_release_from_a_branch_leaves_extras_and_pointers(env):
+    ws, git, gh = env
+    git.repos[ws.packages[REDUMP].path].branch = 'v1.x'
+    git.repos[ws.packages[REDUMP].path].branches = {'master', 'v1.x'}
+    env.pypi.appears_after[(ws.packages[REDUMP].dist_name, '1.0.2')] = 0
+    result = invoke(ws, 'release', '--only', 'redump', '--bump', 'patch', '--branch', 'v1.x', '--yes', '--merge')
+    assert result.exit_code == 0, result.output
+    assert [pr['base'] for pr in gh.created] == ['v1.x']
+    assert len(gh.releases_created) == 1
+    assert 'Released from v1.x: core extras and workspace pointers are left as they are.' in result.output
+    assert 'core extras' not in result.output.split('Release plan')[1].split('Released from')[0]
+    assert git.commits == [] or all(path != ws.root for path, *_ in git.commits)
