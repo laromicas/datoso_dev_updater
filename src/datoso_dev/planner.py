@@ -58,6 +58,7 @@ class Plan:
     extras: list[FloorChange] = field(default_factory=list)
     line: int | None = None  # a maintenance line (``--line 1``: 1.x) instead of the latest versions
     cap: Version | None = None  # upper bound written on the core/IA floors and core's extras
+    branch: str = DEFAULT_BRANCH  # the branch released from (``--branch v1.x`` for a maintenance line)
 
     @property
     def lower(self) -> bool:
@@ -193,4 +194,5 @@ def plan_release(  # noqa: PLR0913
                 blocked.add(name)
             step.append(PackagePlan(name, pkg.version, released[name], target, number, floors[name], blockers))
         steps.append(step)
-    return Plan(steps, extras_floor_changes(ws, selection, cap=cap, lower=lower), line=line, cap=cap)
+    extras = extras_floor_changes(ws, selection, cap=cap, lower=lower) if default_branch == DEFAULT_BRANCH else []
+    return Plan(steps, extras, line=line, cap=cap, branch=default_branch)  # a branch release leaves core's extras

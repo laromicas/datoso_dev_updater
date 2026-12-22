@@ -622,6 +622,14 @@ def release(  # noqa: PLR0913, PLR0917
         str | None,
         typer.Option('--cap', help='Upper bound for the core/IA floors and core extras, e.g. 2.0.0b3 (<2.0.0b3).'),
     ] = None,
+    branch: Annotated[
+        str,
+        typer.Option(
+            '--branch',
+            help='Branch to release from, e.g. v1.x with --line 1 (core extras and workspace pointers are '
+            'then left alone: the workspace follows master).',
+        ),
+    ] = DEFAULT_BRANCH,
 ) -> None:
     """Release packages: pick packages and versions, review the plan, then release them.
 
@@ -649,7 +657,10 @@ def release(  # noqa: PLR0913, PLR0917
     while True:  # Esc on "What should this run do?" goes back to the versions
         selection = _select(ws, states, prompter, only_names, bump_part, pre, include_skipped, previous, line)
         try:
-            plan = plan_release(ws, states, selection, include_skipped=include_skipped, line=line, cap=cap_version)
+            plan = plan_release(
+                ws, states, selection, include_skipped=include_skipped, line=line, cap=cap_version,
+                default_branch=branch,
+            )  # fmt: skip
         except PlanError as exc:
             _fail(str(exc))
         probes = probe_releases(plan, ws, make_git(), make_gh())
@@ -744,12 +755,17 @@ def _full_release(
         names = ', '.join(item.name for item in plan.waiting)
         console.print(f'[dim]{names}: starts once its dependencies in this batch are on PyPI.[/]')
     waits = replace(make_waits(), wait_pypi=wait)
-    batch = release_batch(plan, ws, states, git, gh, pypi, probes=probes, waits=waits, on_progress=_progress)
+    batch = release_batch(
+        plan, ws, states, git, gh, pypi, probes=probes, waits=waits, on_progress=_progress, default_branch=plan.branch
+    )
     results = list(batch.results)
-    extras = update_core_extras(ws, git, batch.published, cap=plan.cap, lower=plan.lower)
-    raised = extras is not None and extras.outcome is ReleaseOutcome.UPDATED
-    pointers = commit_pointers(ws, git, batch.published, extras=raised)
-    results += [step for step in (extras, pointers) if step]
+    if plan.branch == DEFAULT_BRANCH:
+        extras = update_core_extras(ws, git, batch.published, cap=plan.cap, lower=plan.lower)
+        raised = extras is not None and extras.outcome is ReleaseOutcome.UPDATED
+        pointers = commit_pointers(ws, git, batch.published, extras=raised)
+        results += [step for step in (extras, pointers) if step]
+    elif batch.published:
+        console.print(f'[dim]Released from {plan.branch}: core extras and workspace pointers are left as they are.[/]')
     _print_results(results)
     unfinished = [r for r in batch.results if r.outcome not in DONE]
     if unfinished:
@@ -770,8 +786,9 @@ def _step_release(
         names = ', '.join(item.name for item in plan.waiting)
         console.print(f'[yellow]{names} waits for step 1 to be published; run `release` again then.[/]')
     results = run_releases(
-        plan, probes, ws, states, make_git(), make_gh(), make_pypi(), wait=wait, on_progress=_progress
-    )
+        plan, probes, ws, states, make_git(), make_gh(), make_pypi(), wait=wait, on_progress=_progress,
+        default_branch=plan.branch,
+    )  # fmt: skip
     _print_results(results)
     outcomes = {result.outcome for result in results}
     if outcomes & {ReleaseOutcome.OPENED, ReleaseOutcome.ALREADY_OPEN}:
