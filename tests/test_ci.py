@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -29,7 +30,8 @@ def test_render_seed_imports_package_and_runs_doctor(sample_workspace: Path):
     assert 'import datoso_seed_redump as package' in text
     assert 'run: datoso doctor redump' in text
     assert text.startswith('# Managed by datoso-dev')
-    assert '@' not in text.replace('actions/checkout@v7', '').replace('actions/setup-python@v7', '')
+    assert '"datoso @ git+https://github.com/laromicas/datoso@master" -e .' in text  # until 2.0.0b3 is on PyPI
+    assert not re.search(r'@[A-Z_]+@', text)  # no placeholder left
 
 
 def test_render_plugin_has_no_doctor_step(sample_workspace: Path):
