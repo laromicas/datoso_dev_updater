@@ -77,16 +77,23 @@ def render_ci(pkg: Package, template: str | None = None) -> str:
     """Render the workflow for ``pkg``: seeds also get a ``datoso doctor`` step."""
     text = template_text() if template is None else template
     seed_steps = _SEED_STEPS.format(seed=pkg.name.removeprefix(SEED_PREFIX)) if pkg.name.startswith(SEED_PREFIX) else ''
-    return (text.replace('@PACKAGE@', pkg.name).replace('@SEED_STEPS@', seed_steps)
-            .replace('@FROM_MASTER@', _from_master(pkg)))
+    return (
+        text.replace('@PACKAGE@', pkg.name)
+        .replace('@SEED_STEPS@', seed_steps)
+        .replace('@FROM_MASTER@', _from_master(pkg))
+    )
 
 
 def _from_master(pkg: Package) -> str:
     """Core and the datoso packages that ``pkg`` needs, as pip requirements on their GitHub ``master``."""
-    names = {CORE} | {name for req in pkg.requirements
-                      if (name := canonicalize_name(req.name).replace('-', '_')).startswith(f'{CORE}_')}
-    return ' '.join(f'"{canonicalize_name(name)} @ git+https://github.com/laromicas/{name}@master"'
-                    for name in sorted(names))
+    names = {CORE} | {
+        name
+        for req in pkg.requirements
+        if (name := canonicalize_name(req.name).replace('-', '_')).startswith(f'{CORE}_')
+    }
+    return ' '.join(
+        f'"{canonicalize_name(name)} @ git+https://github.com/laromicas/{name}@master"' for name in sorted(names)
+    )
 
 
 def ci_targets(ws: Workspace, *, include_skipped: bool = False, only: Iterable[str] | None = None) -> list[Package]:
