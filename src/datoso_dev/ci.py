@@ -12,8 +12,6 @@ from enum import StrEnum
 from importlib.resources import files
 from pathlib import Path
 
-from packaging.utils import canonicalize_name
-
 from datoso_dev.ports import GhError, GhPort, GitError, GitPort
 from datoso_dev.state import DEFAULT_BRANCH
 from datoso_dev.workspace import CORE, Package, Workspace, WorkspaceError, resolve_name
@@ -30,8 +28,8 @@ _SEED_STEPS = """\
 _PR_BODY = """\
 Adds or updates the shared CI workflow managed by `datoso-dev ci sync`.
 
-On every pull request it installs the package with the `master` of the datoso packages it needs, runs `ruff check`,
-imports every module, runs `datoso doctor` for seeds, and runs `pytest` when a `tests/` directory exists.
+On every pull request it installs the package from PyPI, with the newest and with the lowest versions it allows, runs
+`ruff check`, imports every module, runs `datoso doctor` for seeds, and runs `pytest` when a `tests/` directory exists.
 
 The template lives in `datoso_dev_updater/src/datoso_dev/templates/ci.yml`; edit it there, not in this repository.
 """
@@ -77,23 +75,7 @@ def render_ci(pkg: Package, template: str | None = None) -> str:
     """Render the workflow for ``pkg``: seeds also get a ``datoso doctor`` step."""
     text = template_text() if template is None else template
     seed_steps = _SEED_STEPS.format(seed=pkg.name.removeprefix(SEED_PREFIX)) if pkg.name.startswith(SEED_PREFIX) else ''
-    return (
-        text.replace('@PACKAGE@', pkg.name)
-        .replace('@SEED_STEPS@', seed_steps)
-        .replace('@FROM_MASTER@', _from_master(pkg))
-    )
-
-
-def _from_master(pkg: Package) -> str:
-    """Core and the datoso packages that ``pkg`` needs, as pip requirements on their GitHub ``master``."""
-    names = {CORE} | {
-        name
-        for req in pkg.requirements
-        if (name := canonicalize_name(req.name).replace('-', '_')).startswith(f'{CORE}_')
-    }
-    return ' '.join(
-        f'"{canonicalize_name(name)} @ git+https://github.com/laromicas/{name}@master"' for name in sorted(names)
-    )
+    return text.replace('@PACKAGE@', pkg.name).replace('@SEED_STEPS@', seed_steps)
 
 
 def ci_targets(ws: Workspace, *, include_skipped: bool = False, only: Iterable[str] | None = None) -> list[Package]:
