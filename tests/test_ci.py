@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import dataclasses
 import re
 from pathlib import Path
 
 import pytest
-from packaging.requirements import Requirement
 
 from datoso_dev.ci import (
     CI_BRANCH,
@@ -32,16 +30,9 @@ def test_render_seed_imports_package_and_runs_doctor(sample_workspace: Path):
     assert 'import datoso_seed_redump as package' in text
     assert 'run: datoso doctor redump' in text
     assert text.startswith('# Managed by datoso-dev')
-    assert '"datoso @ git+https://github.com/laromicas/datoso@master" -e .' in text  # until 2.0.0b3 is on PyPI
+    assert 'uv pip install --system --resolution ${{ matrix.versions }} -e .' in text  # the newest and the floors
+    assert 'git+' not in text
     assert not re.search(r'@[A-Z_]+@', text)  # no placeholder left
-
-
-def test_the_datoso_packages_come_from_master(sample_workspace: Path):
-    package = discover(sample_workspace).packages['datoso_seed_redump']
-    needs = tuple(Requirement(text) for text in ('datoso>=2', 'datoso-seed-nointro>=1', 'requests'))
-    text = render_ci(dataclasses.replace(package, requirements=needs))
-    site = 'git+https://github.com/laromicas'
-    assert f'"datoso @ {site}/datoso@master" "datoso-seed-nointro @ {site}/datoso_seed_nointro@master" -e .' in text
 
 
 def test_render_plugin_has_no_doctor_step(sample_workspace: Path):
