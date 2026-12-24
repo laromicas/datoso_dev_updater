@@ -21,6 +21,7 @@ def template(sample_workspace: Path) -> Path:
     (path / 'README.md').write_text('<!-- template -->\nabout the template\n<!-- /template -->\n# Seed Template\n')
     (path / 'src' / TEMPLATE / 'seed.py').write_text(f"from {TEMPLATE} import x\nname = 'template'\n")
     (path / 'ci.yml').write_text('# change the template in templates/ci.yml\nrun: datoso doctor template\n')
+    (path / 'python-publish.yml').write_text(f"  deploy:\n    if: github.repository != 'me/{TEMPLATE}'\n    steps:\n")
     (path / 'dats.zip').write_bytes(b'\xff\xfe template')
     (path / '.coverage').write_text('')
     return sample_workspace
@@ -39,6 +40,7 @@ def test_a_new_seed(template: Path, name: str):
     assert (seed / 'src' / seed.name / 'seed.py').read_text() == "from datoso_seed_my_dats import x\nname = 'my_dats'\n"
     assert (seed / 'README.md').read_text() == '# Seed My Dats\n'
     assert (seed / 'ci.yml').read_text() == '# change the template in templates/ci.yml\nrun: datoso doctor my_dats\n'
+    assert (seed / 'python-publish.yml').read_text() == '  deploy:\n    steps:\n'
     assert (seed / 'dats.zip').read_bytes() == b'\xff\xfe template'
     assert 'datoso-dev' not in (seed / 'pyproject.toml').read_text()
     assert ((seed / '.git').is_dir(), (seed / '.coverage').exists()) == (True, False)

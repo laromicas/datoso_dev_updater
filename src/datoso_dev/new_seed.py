@@ -12,6 +12,7 @@ TEMPLATE = 'datoso_seed_template'
 IGNORED = ('.git', '__pycache__', '*.egg-info', 'build', 'dist', 'htmlcov', '.coverage', '.ruff_cache', '.pytest_cache')
 _NAME = re.compile(r'[a-z][a-z0-9_]*')
 _README_PART = re.compile(r'<!-- template -->.*?<!-- /template -->\n', re.DOTALL)
+_PUBLISH_GUARD = re.compile(r'^ *if: github\.repository != .*\n', re.MULTILINE)
 _TOOL_PART = re.compile(r'\n\[tool\.datoso-dev\]\n(?:(?!\[).*\n?)*')
 
 
@@ -45,6 +46,8 @@ def _write_name(path: Path, package: str, name: str) -> None:
         text = _README_PART.sub('', text)
     if path.name == 'pyproject.toml':
         text = _TOOL_PART.sub('', text)
+    if path.name == 'python-publish.yml':  # with the new name, the seed would never be published
+        text = _PUBLISH_GUARD.sub('', text)
     if path.suffix in ('.py', '.md', '.toml', '.yml', '.json'):
         text = text.replace(TEMPLATE, package).replace('change the template in', 'change the \0 in')
         text = re.sub(r'\btemplate\b', name, text)
