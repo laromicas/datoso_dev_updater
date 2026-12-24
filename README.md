@@ -23,6 +23,7 @@ datoso-dev status --json       # machine-readable
 datoso-dev sync --dry-run      # fetch all repos and show what would change
 datoso-dev sync                # switch clean repos to master and pull --rebase (dirty repos are skipped;
                                # repos on a branch with an open PR of yours are listed and you choose: keep / switch / cancel)
+datoso-dev new-seed my_dats     # start a seed from datoso_seed_template (local only; nothing is published)
 datoso-dev ci                  # interactive menu for the managed CI workflow (same as `ci sync` with no names)
 datoso-dev ci status           # is each repo's .github/workflows/ci.yml in line with the template? (offline)
 datoso-dev ci sync --dry-run   # report what would change for every package

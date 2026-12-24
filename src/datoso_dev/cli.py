@@ -25,6 +25,7 @@ from datoso_dev.ci_menu import ci_menu
 from datoso_dev.io.gh import Gh
 from datoso_dev.io.git import Git
 from datoso_dev.io.pypi import PyPI
+from datoso_dev.new_seed import new_seed
 from datoso_dev.pipeline import DONE, Waits, commit_pointers, release_batch, update_core_extras
 from datoso_dev.planner import Plan, PlanError, plan_release, released_version
 from datoso_dev.pointers import commit_pointers as commit_workspace_pointers
@@ -846,6 +847,28 @@ def notes(
     except (GhError, OSError, subprocess.CalledProcessError) as exc:
         _fail(str(exc), 1)
     console.print(f'{pkg.name} {tag} notes updated.', highlight=False)
+
+
+@app.command('new-seed')
+def new_seed_command(
+    name: Annotated[str, typer.Argument(help='The name of the seed: the command `datoso <name>`.')],
+    workspace: WorkspaceOpt = None,
+) -> None:
+    """Start a new seed from the template (local files and `git init`; nothing is published)."""
+    ws = resolve_workspace(workspace)
+    try:
+        path = new_seed(ws, name)
+    except WorkspaceError as exc:
+        _fail(str(exc))
+    subprocess.run(['git', 'init', '--quiet', str(path)], check=True)  # noqa: S603, S607 - a new local repository
+    console.print(
+        f'[green]{path}[/]\n\nNext:\n'
+        f'  uv pip install -e {path.name}\n'
+        f'  edit {path.name}/src/{path.name}/seed.py (docs/seeds/writing-a-seed.md)\n'
+        f'  cd {path.name} && pytest',
+        highlight=False,
+        soft_wrap=True,
+    )
 
 
 @app.command('bump')
