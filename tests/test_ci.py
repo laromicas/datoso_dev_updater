@@ -37,8 +37,8 @@ def test_render_seed_imports_package_and_runs_doctor(sample_workspace: Path):
 
 def test_render_plugin_has_no_doctor_step(sample_workspace: Path):
     ws = discover(sample_workspace)
-    text = render_ci(ws.packages['datoso_plugin_internetarchive'])
-    assert 'import datoso_plugin_internetarchive as package' in text
+    text = render_ci(ws.packages['datoso_fetch_internetarchive'])
+    assert 'import datoso_fetch_internetarchive as package' in text
     assert 'doctor' not in text
 
 
@@ -65,7 +65,7 @@ def test_render_custom_template(sample_workspace: Path):
 def test_targets_exclude_core_and_skipped(sample_workspace: Path):
     ws = discover(sample_workspace)
     names = [p.name for p in ci_targets(ws)]
-    assert names == ['datoso_plugin_internetarchive', 'datoso_seed_redump', 'datoso_seed_enhanced', 'datoso_seed_base']
+    assert names == ['datoso_fetch_internetarchive', 'datoso_seed_redump', 'datoso_seed_enhanced', 'datoso_seed_base']
 
 
 def test_targets_include_skipped(sample_workspace: Path):
@@ -75,7 +75,7 @@ def test_targets_include_skipped(sample_workspace: Path):
 
 def test_targets_short_name_for_plugin(sample_workspace: Path):
     ws = discover(sample_workspace)
-    assert [p.name for p in ci_targets(ws, only=['internetarchive'])] == ['datoso_plugin_internetarchive']
+    assert [p.name for p in ci_targets(ws, only=['internetarchive'])] == ['datoso_fetch_internetarchive']
 
 
 def test_targets_only_selected(sample_workspace: Path):

@@ -15,7 +15,7 @@ name = "datoso_seed_enhanced"
 # keep this comment
 dependencies = [
     "datoso>=1.1.0",           # core
-    "datoso-plugin-internetarchive>=1.1.1",
+    "datoso-fetch-internetarchive>=1.1.1",
     "requests",
 ]
 dynamic = ["version"]
@@ -37,11 +37,11 @@ def test_set_floor_replaces_only_that_requirement():
 
 
 def test_set_floor_matches_normalised_names():
-    _, edit = set_floor(PYPROJECT, 'datoso_plugin_internetarchive', V('1.2.0'))
+    _, edit = set_floor(PYPROJECT, 'datoso_fetch_internetarchive', V('1.2.0'))
     assert edit == FloorEdit(
-        'datoso-plugin-internetarchive',
-        'datoso-plugin-internetarchive>=1.1.1',
-        'datoso-plugin-internetarchive>=1.2.0',
+        'datoso-fetch-internetarchive',
+        'datoso-fetch-internetarchive>=1.1.1',
+        'datoso-fetch-internetarchive>=1.2.0',
     )
 
 

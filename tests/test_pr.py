@@ -162,13 +162,13 @@ def test_unreleased_core_floor_makes_a_draft(ws):
 
 
 def test_unreleased_floors_ignores_outside_and_unparsable(ws):
-    pkg = ws.packages['datoso_plugin_internetarchive']  # internetarchive is not a workspace package
+    pkg = ws.packages['datoso_fetch_internetarchive']  # internetarchive is not a workspace package
     assert unreleased_floors(ws, pkg, FakePyPI({'datoso': 'not-a-version'})) == 'needs datoso>=1.1.0 (not on PyPI yet)'
     assert unreleased_floors(ws, pkg, FakePyPI({'datoso': '1.1.0'})) == ''
 
 
 def test_unreleased_floors_finds_a_pre_release_floor(ws):
-    pkg = ws.packages['datoso_plugin_internetarchive']
+    pkg = ws.packages['datoso_fetch_internetarchive']
     pypi = FakePyPI({'datoso': '1.1.0'})  # the floor's exact version is published
     pypi.latest_version = lambda _dist: '1.0.0'  # but PyPI's latest leaves pre-releases out
     assert unreleased_floors(ws, pkg, pypi) == ''

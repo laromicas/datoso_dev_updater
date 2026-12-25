@@ -1,4 +1,4 @@
-"""Dependency policy (pure): every package being released follows the latest core and IA plugin.
+"""Dependency policy (pure): every package being released follows the latest core and IA library.
 
 For each released package ``P`` and each *followed* package ``F`` it depends on, ``P``'s ``>=`` floor on ``F`` is
 raised to the version of ``F`` that will be the latest: the new one if ``F`` is in the same batch, else ``F``'s latest
@@ -19,7 +19,7 @@ from packaging.version import Version
 
 from datoso_dev.workspace import CORE, Workspace
 
-FOLLOWED = (CORE, 'datoso_plugin_internetarchive')
+FOLLOWED = (CORE, 'datoso_fetch_internetarchive')
 
 
 @dataclass(frozen=True)
@@ -93,7 +93,7 @@ def policy_changes(
 def violations(
     ws: Workspace, released: Mapping[str, Version | None], *, include_skipped: bool = False
 ) -> dict[str, list[FloorChange]]:
-    """Return packages whose floors lag the latest *released* core/plugin (``datoso-dev deps``)."""
+    """Return packages whose floors lag the latest *released* core/library (``datoso-dev deps``)."""
     targets = {name: released.get(name) for name in FOLLOWED}
     found = {}
     for name, pkg in ws.packages.items():

@@ -92,9 +92,9 @@ def sample_workspace(tmp_path: Path) -> Path:
         ['requests>=2.31.0', 'rich>=14.0.0'],
         optional={'redump': ['datoso-seed-redump>=1.0.1']},
     )
-    write_package(tmp_path, 'datoso_plugin_internetarchive', '1.1.1', ['datoso>=1.1.0', 'internetarchive>=4.1.0'])
+    write_package(tmp_path, 'datoso_fetch_internetarchive', '1.1.1', ['datoso>=1.1.0', 'internetarchive>=4.1.0'])
     write_package(tmp_path, 'datoso_seed_redump', '1.0.1', ['datoso>=1.1.0'])
-    write_package(tmp_path, 'datoso_seed_enhanced', '1.1.0', ['datoso>=1.1.0', 'datoso-plugin-internetarchive>=1.1.1'])
+    write_package(tmp_path, 'datoso_seed_enhanced', '1.1.0', ['datoso>=1.1.0', 'datoso-fetch-internetarchive>=1.1.1'])
     write_package(tmp_path, 'datoso_seed_mameredump', '1.0.0', ['datoso>=1.1.1'], skip=True)
     write_package(tmp_path, 'datoso_seed_base', '1.0.0', ['datoso>=1.1.1'], pypi=False, release=False)
     (tmp_path / 'datoso_dev_updater').mkdir()
@@ -104,7 +104,7 @@ def sample_workspace(tmp_path: Path) -> Path:
         [
             'datoso',
             'datoso_dev_updater',
-            'datoso_plugin_internetarchive',
+            'datoso_fetch_internetarchive',
             'datoso_seed_redump',
             'datoso_seed_enhanced',
             'datoso_seed_mameredump',

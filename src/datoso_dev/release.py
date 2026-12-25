@@ -123,7 +123,7 @@ def pr_body(item: PackagePlan, subjects: list[str]) -> str:
     since = f'v{item.released}' if item.released else 'the first commit'
     lines = [f'Release of `{item.name}` **{item.tag}** ({item.released or "unreleased"} → {item.target}).', '']
     if item.floor_changes:
-        lines += ['Dependency floors (policy: follow the latest core and IA plugin):']
+        lines += ['Dependency floors (policy: follow the latest core and IA library):']
         lines += [f'- {floor_text(c, code=True)}' for c in item.floor_changes]
         lines.append('')
     lines.append(f'Changes since {since}:')
