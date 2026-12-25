@@ -119,7 +119,7 @@ datoso-dev release --only redump --bump patch --yes  # stop at the PRs (you merg
 datoso-dev release ... --no-wait                     # don't wait for PyPI (except for batch dependencies)
 datoso-dev notes redump [1.0.2]                      # edit a GitHub Release's notes in $EDITOR
 datoso-dev bump redump minor [--pre rc]              # version only, working tree, no git
-datoso-dev deps [--fix]                              # floors behind the latest released core / IA plugin
+datoso-dev deps [--fix]                              # floors behind the latest released core / IA library
 ```
 
 The wizard shows the status table, then asks:
@@ -150,7 +150,7 @@ Publishing: `gh release create vX.Y.Z --target <merge commit> --generate-notes -
 
 Esc goes back one question (keeping your earlier answers selected): from a version to the previous one, from
 the first version to the packages, from *What should this run do?* to the versions; Esc on the packages exits.
-Dependency policy: every released package follows the latest core and IA plugin
+Dependency policy: every released package follows the latest core and IA library
 (`datoso>=…` is raised to the new core when core is in the batch, else to the latest released core); floors are never
 lowered; packages outside the batch are untouched.
 

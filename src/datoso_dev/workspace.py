@@ -15,7 +15,7 @@ from packaging.requirements import InvalidRequirement, Requirement
 from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
 
-PACKAGE_PREFIXES = ('datoso_seed_', 'datoso_plugin_')
+PACKAGE_PREFIXES = ('datoso_seed_', 'datoso_plugin_', 'datoso_fetch_')
 CORE = 'datoso'
 
 _SUBMODULE_PATH = re.compile(r'^\s*path\s*=\s*(.+?)\s*$', re.MULTILINE)

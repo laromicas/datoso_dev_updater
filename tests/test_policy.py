@@ -14,7 +14,7 @@ from datoso_dev.workspace import discover
 from .conftest import write_gitmodules, write_package
 
 V = Version
-PLUGIN = 'datoso_plugin_internetarchive'
+PLUGIN = 'datoso_fetch_internetarchive'
 
 
 @pytest.fixture

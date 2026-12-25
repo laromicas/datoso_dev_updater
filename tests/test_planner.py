@@ -14,7 +14,7 @@ from datoso_dev.workspace import discover
 
 V = Version
 REDUMP = 'datoso_seed_redump'
-PLUGIN = 'datoso_plugin_internetarchive'
+PLUGIN = 'datoso_fetch_internetarchive'
 
 
 @pytest.fixture

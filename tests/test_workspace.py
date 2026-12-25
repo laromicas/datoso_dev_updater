@@ -44,7 +44,7 @@ def test_discover_finds_only_datoso_packages_that_exist(sample_workspace: Path):
     ws = discover(sample_workspace)
     assert list(ws.packages) == [
         'datoso',
-        'datoso_plugin_internetarchive',
+        'datoso_fetch_internetarchive',
         'datoso_seed_redump',
         'datoso_seed_enhanced',
         'datoso_seed_mameredump',
@@ -59,7 +59,7 @@ def test_discover_keeps_all_existing_submodule_paths_for_sync(sample_workspace: 
         for p in (
             'datoso',
             'datoso_dev_updater',
-            'datoso_plugin_internetarchive',
+            'datoso_fetch_internetarchive',
             'datoso_seed_redump',
             'datoso_seed_enhanced',
             'datoso_seed_mameredump',
@@ -88,7 +88,7 @@ def test_workspace_dependencies_only_include_workspace_packages(sample_workspace
     ws = discover(sample_workspace)
     assert ws.deps_of('datoso') == set()  # optional-dependencies (extras) are NOT dependencies
     assert ws.deps_of('datoso_seed_redump') == {'datoso'}
-    assert ws.deps_of('datoso_seed_enhanced') == {'datoso', 'datoso_plugin_internetarchive'}
+    assert ws.deps_of('datoso_seed_enhanced') == {'datoso', 'datoso_fetch_internetarchive'}
 
 
 def test_dist_names_are_normalized_when_matching(tmp_path: Path):
@@ -141,18 +141,18 @@ def test_find_workspace_root_requires_datoso_submodule(tmp_path: Path):
 def graph(tmp_path: Path):
     """Real-world shaped graph incl. a seed that depends on other seeds."""
     write_package(tmp_path, 'datoso', '1.1.1')
-    write_package(tmp_path, 'datoso_plugin_internetarchive', '1.1.1', ['datoso>=1.1.0'])
+    write_package(tmp_path, 'datoso_fetch_internetarchive', '1.1.1', ['datoso>=1.1.0'])
     write_package(tmp_path, 'datoso_seed_redump', '1.0.1', ['datoso>=1.1.0'])
     write_package(tmp_path, 'datoso_seed_nointro', '1.1.1', ['datoso>=1.1.1', 'selenium==4.8.3'])
     write_package(tmp_path, 'datoso_seed_tdc', '1.1.0', ['datoso>=1.1.0'])
-    write_package(tmp_path, 'datoso_seed_enhanced', '1.1.0', ['datoso>=1.1.0', 'datoso-plugin-internetarchive>=1.1.1'])
+    write_package(tmp_path, 'datoso_seed_enhanced', '1.1.0', ['datoso>=1.1.0', 'datoso-fetch-internetarchive>=1.1.1'])
     write_package(
         tmp_path,
         'datoso_seed_private',
         '1.1.1',
         [
             'datoso>=1.1.1',
-            'datoso-plugin-internetarchive>=1.1.1',
+            'datoso-fetch-internetarchive>=1.1.1',
             'datoso-seed-nointro>=1.1.1',
             'datoso-seed-redump>=1.0.1',
         ],
@@ -161,7 +161,7 @@ def graph(tmp_path: Path):
         tmp_path,
         [
             'datoso',
-            'datoso_plugin_internetarchive',
+            'datoso_fetch_internetarchive',
             'datoso_seed_redump',
             'datoso_seed_nointro',
             'datoso_seed_tdc',
@@ -183,7 +183,7 @@ def test_steps_empty_selection(graph):
 def test_steps_full_dependency_order(graph):
     assert release_steps(graph, graph.packages) == [
         ['datoso'],
-        ['datoso_plugin_internetarchive', 'datoso_seed_nointro', 'datoso_seed_redump', 'datoso_seed_tdc'],
+        ['datoso_fetch_internetarchive', 'datoso_seed_nointro', 'datoso_seed_redump', 'datoso_seed_tdc'],
         ['datoso_seed_enhanced', 'datoso_seed_private'],  # both depend only on step-2 packages
     ]
 

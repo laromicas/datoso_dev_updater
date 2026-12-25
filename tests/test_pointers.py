@@ -14,7 +14,7 @@ from datoso_dev.workspace import discover
 from .fakes import FakeGh, FakeGit, FakeRepo
 
 runner = CliRunner()
-REDUMP, TDC = 'datoso_seed_redump', 'datoso_plugin_internetarchive'
+REDUMP, TDC = 'datoso_seed_redump', 'datoso_fetch_internetarchive'
 
 
 @pytest.fixture

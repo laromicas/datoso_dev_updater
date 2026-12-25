@@ -64,7 +64,7 @@ def test_needs_release_is_prechecked_and_skipped_hidden(ws, states):
     choose(ws, states, [pick])
     assert {o.value: o.checked for o in checkbox_options} == {
         'datoso': False,
-        'datoso_plugin_internetarchive': False,
+        'datoso_fetch_internetarchive': False,
         REDUMP: True,
         'datoso_seed_enhanced': False,
     }  # mameredump (skip = true) and base (template) aren't offered

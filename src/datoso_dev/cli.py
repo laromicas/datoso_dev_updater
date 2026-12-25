@@ -67,7 +67,14 @@ from datoso_dev.ui import (
     sync_table,
 )
 from datoso_dev.versioning import Part, VersionError, bump
-from datoso_dev.workspace import Workspace, WorkspaceError, discover, find_workspace_root, resolve_name
+from datoso_dev.workspace import (
+    PACKAGE_PREFIXES,
+    Workspace,
+    WorkspaceError,
+    discover,
+    find_workspace_root,
+    resolve_name,
+)
 
 app = typer.Typer(help='Release and maintenance tool for the datoso workspace.', no_args_is_help=True)
 ci_app = typer.Typer(help='Managed CI workflow for the plugin and seeds. Without a subcommand: interactive menu.')
@@ -447,7 +454,9 @@ def _repo_paths(ws: Workspace, names: list[str] | None) -> list[Path]:
     by_name = {path.name: path for path in ws.submodule_paths}
     paths = []
     for name in names:
-        match = next((by_name[c] for c in (name, f'datoso_seed_{name}', f'datoso_plugin_{name}') if c in by_name), None)
+        match = next(
+            (by_name[c] for c in (name, *(f'{prefix}{name}' for prefix in PACKAGE_PREFIXES)) if c in by_name), None
+        )
         if match is None:
             _fail(f'unknown repository: {name}')
         paths.append(match)
@@ -898,7 +907,7 @@ def deps(
     offline: Annotated[bool, typer.Option('--offline', help='Use git tags only (no fetch, no PyPI).')] = False,
     include_skipped: IncludeSkippedOpt = False,
 ) -> None:
-    """Show dependency floors that lag behind the latest released core / IA plugin."""
+    """Show dependency floors that lag behind the latest released core / IA library."""
     ws = resolve_workspace(workspace)
     states = _collect(ws, offline=offline)
     released = {name: released_version(state) for name, state in states.items()}

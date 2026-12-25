@@ -225,7 +225,7 @@ def release_results_table(results: list[ReleaseResult]) -> Table:
 
 
 def deps_table(found: dict[str, list[FloorChange]]) -> Table:
-    """Dependency floors that lag behind the latest released core / IA plugin."""
+    """Dependency floors that lag behind the latest released core / IA library."""
     table = Table(title='Dependency floors behind the latest release', title_justify='left', header_style='bold')
     table.add_column('Package', no_wrap=True)
     table.add_column('Floor')
